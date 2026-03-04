@@ -1,0 +1,20 @@
+import { Response } from 'express';
+
+export const sendSuccess = (
+    res: Response,
+    statusCode: number,
+    message: string,
+    data: any
+) => {
+    return res.status(statusCode).json({ success: true, message, data });
+};
+
+export const sendError = (
+    res: Response,
+    statusCode: number,
+    code: string,
+    message: string,
+    errors?: any
+) => {
+    return res.status(statusCode).json({ success: false, code, message, errors: errors || null });
+};

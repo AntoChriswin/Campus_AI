@@ -1,0 +1,113 @@
+[
+  {
+    "name": "Main Canteen (Block A)",
+    "location": "Ground Floor, Block A",
+    "description": "The largest campus canteen with diverse Indian and Continental options.",
+    "opensAt": "08:00",
+    "closesAt": "21:00",
+    "menuItems": [
+      {
+        "name": "Masala Dosa",
+        "price": 60,
+        "category": "BREAKFAST",
+        "dietTag": "VEG",
+        "description": "Crispy crepe filled with spiced potato mash, served with chutney and sambar."
+      },
+      {
+        "name": "Paneer Butter Masala Thali",
+        "price": 120,
+        "category": "LUNCH",
+        "dietTag": "VEG",
+        "description": "Rich paneer curry served with 2 rotis, rice, dal, and salad."
+      },
+      {
+        "name": "Chicken Biryani",
+        "price": 150,
+        "category": "LUNCH",
+        "dietTag": "NON_VEG",
+        "description": "Fragrant basmati rice cooked with succulent chicken and aromatic spices."
+      },
+      {
+        "name": "Veg Fried Rice",
+        "price": 80,
+        "category": "DINNER",
+        "dietTag": "VEGAN",
+        "description": "Wok-tossed rice with fresh seasonal vegetables."
+      },
+      {
+        "name": "Cold Coffee",
+        "price": 45,
+        "category": "BEVERAGES",
+        "dietTag": "VEG",
+        "description": "Creamy blended coffee served chilled."
+      }
+    ]
+  },
+  {
+    "name": "Sky High Cafe",
+    "location": "Terrace, Block C",
+    "description": "Modern cafe with a great view, specializing in snacks and beverages.",
+    "opensAt": "09:00",
+    "closesAt": "20:00",
+    "menuItems": [
+      {
+        "name": "Cheese Sandwich",
+        "price": 55,
+        "category": "SNACKS",
+        "dietTag": "VEG",
+        "description": "Grilled sandwich with melted cheese and herbs."
+      },
+      {
+        "name": "Chicken Burger",
+        "price": 95,
+        "category": "SNACKS",
+        "dietTag": "NON_VEG",
+        "description": "Juicy chicken patty with lettuce, mayo, and toasted buns."
+      },
+      {
+        "name": "Iced Tea",
+        "price": 40,
+        "category": "BEVERAGES",
+        "dietTag": "VEGAN",
+        "description": "Refreshing lemon-flavored chilled tea."
+      },
+      {
+        "name": "Maggi Noodles",
+        "price": 35,
+        "category": "SNACKS",
+        "dietTag": "VEG",
+        "description": "Classic masala maggi with extra veggies."
+      }
+    ]
+  },
+  {
+    "name": "South Junction",
+    "location": "Food Court, Block B",
+    "description": "Authentic South Indian flavors at affordable prices.",
+    "opensAt": "07:30",
+    "closesAt": "19:00",
+    "menuItems": [
+      {
+        "name": "Idli Sambar",
+        "price": 40,
+        "category": "BREAKFAST",
+        "dietTag": "VEG",
+        "description": "Soft steamed rice cakes served with flavorful sambar."
+      },
+      {
+        "name": "Medhu Vada",
+        "price": 45,
+        "category": "BREAKFAST",
+        "dietTag": "VEG",
+        "description": "Crispy lentil donuts served with coconut chutney."
+      },
+      {
+        "name": "South Indian Meals",
+        "price": 90,
+        "category": "LUNCH",
+        "dietTag": "VEG",
+        "description": "Full meal with rice, sambar, rasam, kootu, and curd."
+      }
+    ]
+  }
+]

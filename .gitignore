@@ -1,0 +1,19 @@
+# Node/TypeScript
+node_modules/
+dist/
+build/
+coverage/
+.DS_Store
+.env
+.env.local
+*.local
+*.log
+.vscode/
+.eslintcache
+pnpm-lock.yaml
+yarn.lock
+# Vite/Next/Cache
+.vite/
+.next/
+# Others
+*.DS_Store

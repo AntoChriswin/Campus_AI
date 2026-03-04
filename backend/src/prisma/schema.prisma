@@ -1,0 +1,575 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ──────────────────────────────────────────────
+
+enum DietaryPreference {
+  VEG
+  NON_VEG
+  VEGAN
+  NO_PREFERENCE
+}
+
+enum BudgetType {
+  WEEKLY
+  MONTHLY
+}
+
+enum YearOfStudy {
+  FIRST
+  SECOND
+  THIRD
+  FOURTH
+  POSTGRADUATE
+  PHD
+}
+
+enum BudgetCycleStatus {
+  ACTIVE
+  COMPLETED
+  RESET
+}
+
+enum TransactionType {
+  FOOD_AUTO
+  EVENT_AUTO
+  MANUAL_EXPENSE
+  BUDGET_RESET
+  REFUND
+}
+
+enum TransactionSource {
+  CANTEEN
+  EVENT
+  MANUAL
+  SYSTEM
+}
+
+// ─── User Model ─────────────────────────────────────────
+
+model User {
+  id                String           @id @default(cuid())
+  email             String           @unique
+  passwordHash      String
+  name              String
+  campusId          String?          @unique
+  year              YearOfStudy?
+  department        String?
+  isOnboarded       Boolean          @default(false)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  profile           UserProfile?
+  refreshTokens     RefreshToken[]
+  budgetCycles      BudgetCycle[]
+  mealPlans         MealPlan[]
+  mealHistory       MealHistory[]
+  orders            Order[]
+
+  // Campus Media
+  posts             Post[]           @relation("PostAuthor")
+  followedBy        Follow[]         @relation("Following")
+  following         Follow[]         @relation("Follower")
+  sentMessages      Message[]        @relation("MessageSender")
+  receivedMessages  Message[]        @relation("MessageReceiver")
+  reactions         Reaction[]
+  comments          Comment[]
+
+  // Feature 04 — Conversational Assistant
+  conversationSessions ConversationSession[]
+}
+
+// ─── User Profile Model ──────────────────────────────────
+
+model UserProfile {
+  id                    String              @id @default(cuid())
+  userId                String              @unique
+  user                  User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Campus Media Profile
+  clubName              String?             // Prerequisite: must be in a club
+  clubDomain            ClubDomain?
+  bio                   String?             // Description about themselves
+  
+  // Dietary
+  dietaryPreference     DietaryPreference   @default(NO_PREFERENCE)
+
+  // Interests (stored as string array)
+  interests             String[]            @default([])
+
+  // Budget
+  budgetAmount          Float?
+  savingsGoal           Float?
+
+  // Location
+  preferredBlock        String?
+
+  // Notifications
+  notifyEvents          Boolean             @default(true)
+  notifyBudgetAlerts    Boolean             @default(true)
+  notifyMediaPosts      Boolean             @default(true)
+
+  updatedAt             DateTime            @updatedAt
+}
+
+// ─── Refresh Token Model ─────────────────────────────────
+
+model RefreshToken {
+  id          String    @id @default(cuid())
+  token       String    @unique
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+  revoked     Boolean   @default(false)
+}
+
+// ─── Budget Cycle Model ──────────────────────────────────
+// One active cycle per user at a time
+
+model BudgetCycle {
+  id              String             @id @default(cuid())
+  userId          String
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  totalAmount     Float
+  savingsGoal     Float?
+  spentAmount     Float              @default(0)
+  overspentAmount Float              @default(0)
+  remainingAmount Float
+
+  cycleStartDate  DateTime
+  cycleEndDate    DateTime
+  status          BudgetCycleStatus  @default(ACTIVE)
+
+  transactions    Transaction[]
+
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@index([userId, status])
+}
+
+// ─── Transaction Model ───────────────────────────────────
+
+model Transaction {
+  id              String             @id @default(cuid())
+  userId          String
+  cycleId         String
+  cycle           BudgetCycle        @relation(fields: [cycleId], references: [id])
+
+  amount          Float
+  isDebit         Boolean
+  type            TransactionType
+  source          TransactionSource
+  description     String
+  referenceId     String?
+  note            String?
+
+  createdAt       DateTime           @default(now())
+
+  @@index([userId, createdAt])
+  @@index([cycleId])
+}
+
+// ─── Spending Snapshot Model ─────────────────────────────
+
+model SpendingSnapshot {
+  id              String    @id @default(cuid())
+  userId          String
+  cycleId         String
+  date            DateTime
+  totalSpent      Float
+  cumulativeSpent Float
+  remainingBudget Float
+
+  createdAt       DateTime  @default(now())
+
+  @@unique([userId, cycleId, date])
+  @@index([userId, cycleId])
+}
+
+// ─── Feature 03 Enums ────────────────────────────────────
+
+enum MenuCategory {
+  BREAKFAST
+  LUNCH
+  DINNER
+  SNACKS
+  BEVERAGES
+  COMBO
+}
+
+enum DietTag {
+  VEG
+  NON_VEG
+  VEGAN
+  EGG
+}
+
+enum MealSlot {
+  BREAKFAST
+  LUNCH
+  DINNER
+}
+
+enum MealPlanDuration {
+  DAY
+  WEEK
+  MONTH
+}
+
+enum MealPlanStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  READY
+  CANCELLED
+}
+
+// ─── Canteen Model ───────────────────────────────────────
+
+model Canteen {
+  id                String       @id @default(cuid())
+  name              String
+  description       String?
+  location          String
+  campusBlock       String
+  walkingTimeMin    Int
+  opensAt           String
+  closesAt          String
+  isActive          Boolean      @default(true)
+  imageUrl          String?
+
+  menuItems         MenuItem[]
+
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  @@index([campusBlock])
+}
+
+// ─── Menu Item Model ─────────────────────────────────────
+
+model MenuItem {
+  id              String         @id @default(cuid())
+  canteenId       String
+  canteen         Canteen        @relation(fields: [canteenId], references: [id], onDelete: Cascade)
+
+  name            String
+  description     String?
+  price           Float
+  category        MenuCategory
+  dietTag         DietTag
+  isAvailable     Boolean        @default(true)
+  imageUrl        String?
+
+  tags            String[]       @default([])
+
+  orderItems      OrderItem[]
+  mealPlanSlots   MealPlanSlot[]
+  mealHistories   MealHistory[]
+
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([canteenId, isAvailable])
+  @@index([dietTag])
+  @@index([category])
+}
+
+// ─── Meal Plan Model ─────────────────────────────────────
+
+model MealPlan {
+  id              String           @id @default(cuid())
+  userId          String
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name            String           @default("Meal Plan")
+  duration        MealPlanDuration
+  startDate       DateTime
+  endDate         DateTime
+  totalBudget     Float
+  estimatedCost   Float
+  status          MealPlanStatus   @default(DRAFT)
+
+  days            MealPlanDay[]
+
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([userId, status])
+}
+
+// ─── Meal Plan Day ────────────────────────────────────────
+
+model MealPlanDay {
+  id              String         @id @default(cuid())
+  mealPlanId      String
+  mealPlan        MealPlan       @relation(fields: [mealPlanId], references: [id], onDelete: Cascade)
+  date            DateTime
+  dayNumber       Int
+  dailyBudget     Float
+  estimatedCost   Float
+
+  slots           MealPlanSlot[]
+
+  @@index([mealPlanId])
+}
+
+// ─── Meal Plan Slot ───────────────────────────────────────
+
+model MealPlanSlot {
+  id              String       @id @default(cuid())
+  dayId           String
+  day             MealPlanDay  @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  slot            MealSlot
+  menuItemId      String
+  menuItem        MenuItem     @relation(fields: [menuItemId], references: [id])
+
+  budgetReason    String
+  distanceReason  String
+  varietyReason   String
+  aiInsight       String?
+  overallScore    Float
+  alternatives    Json
+
+  // New fields for consumption tracking
+  isConsumed      Boolean      @default(false)
+  consumedAt      DateTime?
+
+  @@index([dayId])
+}
+
+// ─── Meal History ─────────────────────────────────────────
+
+model MealHistory {
+  id              String     @id @default(cuid())
+  userId          String
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  menuItemId      String
+  menuItem        MenuItem   @relation(fields: [menuItemId], references: [id])
+  canteenId       String
+  slot            MealSlot
+  consumedAt      DateTime   @default(now())
+
+  @@index([userId, consumedAt])
+  @@index([userId, menuItemId])
+}
+
+// ─── Order Model ─────────────────────────────────────────
+
+model Order {
+  id              String        @id @default(cuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  canteenId       String
+  status          OrderStatus   @default(PENDING)
+  totalAmount     Float
+  note            String?
+  budgetDeducted  Boolean       @default(false)
+
+  items           OrderItem[]
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([userId, status])
+}
+
+// ─── Order Item ───────────────────────────────────────────
+
+model OrderItem {
+  id          String    @id @default(cuid())
+  orderId     String
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId  String
+  menuItem    MenuItem  @relation(fields: [menuItemId], references: [id])
+  quantity    Int       @default(1)
+  unitPrice   Float
+  totalPrice  Float
+
+  @@index([orderId])
+}
+
+// ══════════════════════════════════════════════════════════════════
+// CAMPUS MEDIA PLATFORM
+// ══════════════════════════════════════════════════════════════════
+
+enum ClubDomain {
+  TECH
+  CULTURAL
+  SPORTS
+  MUSIC
+  ART
+  FINANCE
+  ENTREPRENEURSHIP
+  GAMING
+  LITERATURE
+  FILM
+  FITNESS
+  COMMUNITY
+  OTHER
+}
+
+enum PostType {
+  INTEREST
+  EDUCATION
+  EVENT
+  POSTER
+}
+
+enum ReactionType {
+  LIKE
+}
+
+model Post {
+  id           String      @id @default(cuid())
+  authorId     String
+  author       User        @relation("PostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  type         PostType
+  title        String?
+  content      String
+  imageUrl     String?
+  tags         String[]    @default([])
+  
+  reactions    Reaction[]
+  comments     Comment[]
+  
+  reactionCount Int        @default(0)
+  commentCount  Int        @default(0)
+  
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  
+  @@index([authorId])
+  @@index([type, createdAt])
+}
+
+model Reaction {
+  id        String       @id @default(cuid())
+  postId    String
+  post      Post         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      ReactionType @default(LIKE)
+  createdAt DateTime     @default(now())
+  
+  @@unique([postId, userId])
+  @@index([postId])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content   String
+  createdAt DateTime @default(now())
+  
+  @@index([postId, createdAt])
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  follower    User     @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  followingId String
+  following   User     @relation("Following", fields: [followingId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  
+  @@unique([followerId, followingId])
+  @@index([followerId])
+  @@index([followingId])
+}
+
+model Message {
+  id          String   @id @default(cuid())
+  senderId    String
+  sender      User     @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId  String
+  receiver    User     @relation("MessageReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  content     String
+  createdAt   DateTime @default(now())
+  isRead      Boolean  @default(false)
+  
+  @@index([senderId, receiverId])
+  @@index([createdAt])
+}
+
+// ══════════════════════════════════════════════════════════════════
+// FEATURE 04 — Conversational AI Assistant
+// ══════════════════════════════════════════════════════════════════
+
+enum MessageRole {
+  USER
+  ASSISTANT
+}
+
+enum QueryIntent {
+  FOOD_QUERY
+  EVENT_QUERY
+  BUDGET_QUERY
+  DISCOVERY_QUERY
+  TIME_QUERY
+  GENERAL_QUERY
+}
+
+enum ContextType {
+  EVENT_POST
+  MEDIA_POST
+  CAMPUS_NEWS
+  TRENDING
+}
+
+model ConversationSession {
+  id           String                @id @default(cuid())
+  userId       String
+  user         User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startedAt    DateTime              @default(now())
+  lastActiveAt DateTime              @updatedAt
+  isActive     Boolean               @default(true)
+  messages     ConversationMessage[]
+  @@index([userId, isActive])
+}
+
+model ConversationMessage {
+  id              String              @id @default(cuid())
+  sessionId       String
+  session         ConversationSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role            MessageRole
+  content         String
+  intent          QueryIntent?
+  structuredData  Json?
+  confidenceScore Float?
+  contextSnapshot Json?
+  createdAt       DateTime            @default(now())
+  @@index([sessionId, createdAt])
+}
+
+model ShortTermContextItem {
+  id            String      @id @default(cuid())
+  type          ContextType
+  title         String
+  summary       String
+  fullContent   String?
+  sourceId      String?
+  relevanceTags String[]    @default([])
+  eventDate     DateTime?
+  expiresAt     DateTime
+  isActive      Boolean     @default(true)
+  createdAt     DateTime    @default(now())
+  @@index([expiresAt, isActive])
+  @@index([type, isActive])
+}
